@@ -40,10 +40,11 @@ $references = @(
 )
 
 function Invoke-Csc {
-    param([string]$Output, [string[]]$Sources, [string]$Target = 'winexe', [string]$WorkingDirectory = $buildDir)
+    param([string]$Output, [string[]]$Sources, [string]$Target = 'winexe', [string]$WorkingDirectory = $buildDir, [string]$Icon = '')
 
     if (Test-Path -LiteralPath $Output) { Remove-Item -LiteralPath $Output -Force }
     $arguments = @('-nologo', '-utf8output', "-target:$Target", "-out:$Output", '-optimize+')
+    if ($Icon) { $arguments += "-win32icon:$Icon" }
     foreach ($reference in $references) { $arguments += "-reference:$reference" }
     $arguments += $Sources
 
@@ -84,7 +85,8 @@ $mainOutput = Join-Path $dist 'DisplayDock.exe'
 Write-Host "== 编译主程序 → $mainOutput" -ForegroundColor Cyan
 # 先把源码复制到 build 目录：csc 只用文件名（中文长绝对路径在某些编码环境会被破坏）。
 Get-AppSources | ForEach-Object { Copy-Item -LiteralPath $_ -Destination $buildDir -Force }
-Invoke-Csc -Output $mainOutput -Sources (Get-AppSources)
+Copy-Item -LiteralPath (Join-Path $root 'app.ico') -Destination $buildDir -Force
+Invoke-Csc -Output $mainOutput -Sources (Get-AppSources) -Icon 'app.ico'
 Write-Host "   完成：$((Get-Item -LiteralPath $mainOutput).Length) 字节" -ForegroundColor Green
 
 # 回归测试
